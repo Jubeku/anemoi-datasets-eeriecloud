@@ -104,7 +104,71 @@ def select_time(ds, dates):
         logger.warning("No time dimension found, returning dataset as-is")
         return ds
 
+    # Convert dates to match the dataset's time coordinate type.
+    # EERIE climate model data often uses cftime calendars, while anemoi
+    # passes numpy datetime64 / pd.DatetimeIndex. We need to align types.
+    import pandas as pd
+
+    time_coord = ds[time_dim]
+    uses_cftime = _is_cftime_index(time_coord)
+
+    if uses_cftime:
+        import cftime
+
+        # Determine which cftime class the dataset uses
+        sample = time_coord.values[0]
+        cftime_cls = type(sample)
+        logger.info("Dataset uses cftime type: %s, converting requested dates", cftime_cls.__name__)
+
+        converted = []
+        for d in dates:
+            if isinstance(d, cftime.datetime):
+                converted.append(d)
+            else:
+                ts = pd.Timestamp(d)
+                converted.append(cftime_cls(ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second))
+        dates = converted
+    else:
+        # Ensure dates are pd.DatetimeIndex for numpy-based time coords
+        if not isinstance(dates, pd.DatetimeIndex):
+            dates = pd.DatetimeIndex(dates)
+
+    # Check for missing dates and give a helpful error
+    time_set = set(time_coord.values.tolist()) if uses_cftime else set(pd.DatetimeIndex(time_coord.values))
+    if uses_cftime:
+        missing = [d for d in dates if d not in time_set]
+    else:
+        missing = dates.difference(pd.DatetimeIndex(time_coord.values))
+
+    if len(missing) > 0:
+        n_missing = len(missing) if hasattr(missing, '__len__') else missing.size
+        sample_missing = list(missing[:5])
+        sample_available = sorted(time_coord.values.tolist())[:3]
+        logger.warning(
+            "%d of %d requested dates not found in dataset. "
+            "First missing: %s. First available: %s",
+            n_missing, len(dates) if hasattr(dates, '__len__') else dates.size,
+            sample_missing, sample_available,
+        )
+        raise KeyError(
+            f"{n_missing} requested dates not found in dataset time index. "
+            f"First missing: {sample_missing}. "
+            f"First available in dataset: {sample_available}. "
+            f"Check that the recipe date range and frequency match the EERIE data."
+        )
+
     return ds.sel({time_dim: dates})
+
+
+def _is_cftime_index(coord):
+    """Check if an xarray coordinate uses cftime datetimes."""
+    try:
+        import cftime
+        if len(coord) > 0:
+            return isinstance(coord.values[0], cftime.datetime)
+    except ImportError:
+        pass
+    return False
 
 
 def _find_level_dim(ds):

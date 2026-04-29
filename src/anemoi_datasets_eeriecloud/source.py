@@ -95,12 +95,8 @@ class EerieCloudSource(LegacySource):
 
         # 4. Select requested dates
         # dates may be a GroupOfDates or similar iterable — normalize to list
-        import numpy as np
-        import pandas as pd
-
         date_list = list(dates)
-        date_list_np = pd.DatetimeIndex(date_list)
-        ds = select_time(ds, date_list_np)
+        ds = select_time(ds, date_list)
 
         # 5. Regrid if requested
         if grid is not None:
