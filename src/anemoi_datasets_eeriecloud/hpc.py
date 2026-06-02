@@ -120,7 +120,6 @@ def parquet_path_from_stac(stac_item, asset="dkrz-disk"):
     href = stac_item["assets"][asset]["href"]
     # The STAC catalogue stores the href with a "reference://" (or "reference:://")
     # scheme prefix — strip it to get a bare filesystem path for open_dataset_hpc.
-    for prefix in ("reference:://", "reference://"):
-        if href.startswith(prefix):
-            return href[len(prefix):]
-    return href
+    # Use regex to handle both variants while preserving the leading "/" of the path.
+    import re
+    return re.sub(r"^reference::?//", "/", href)
