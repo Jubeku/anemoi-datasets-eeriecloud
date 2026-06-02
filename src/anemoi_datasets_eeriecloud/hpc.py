@@ -129,4 +129,10 @@ def parquet_path_from_stac(stac_item, asset="dkrz-disk"):
         raise KeyError(
             f"Asset '{asset}' not found in STAC item. Available: {available}"
         )
-    return stac_item["assets"][asset]["href"]
+    href = stac_item["assets"][asset]["href"]
+    # The STAC catalogue stores the href with a "reference://" (or "reference:://")
+    # scheme prefix — strip it to get a bare filesystem path for open_dataset_hpc.
+    for prefix in ("reference:://", "reference://"):
+        if href.startswith(prefix):
+            return href[len(prefix):]
+    return href
