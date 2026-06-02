@@ -31,6 +31,7 @@ class EerieCloudSource(LegacySource):
         interpolation: str = "earthkit",
         asset: str = "eerie-cloud",
         base_path: str | None = None,
+        parquet_path: str | None = None,
         **kwargs: Any,
     ):
         """Execute the eeriecloud source.
@@ -59,19 +60,29 @@ class EerieCloudSource(LegacySource):
             STAC asset key ("eerie-cloud" for cloud, "dkrz-disk" for HPC).
         base_path : str, optional
             HPC base path for direct parquet access (skips STAC entirely).
+        parquet_path : str, optional
+            Explicit path to a kerchunk .parq file. Skips STAC and item mapping entirely.
         """
         from .presets import resolve_preset
         from .regrid import detect_source_grid, regrid
         from .stac import fetch_stac_item, open_dataset
         from .variables import select_levels, select_time, select_variables
 
-        # 0. Direct HPC access — skip STAC entirely
-        if base_path is not None:
+        # 0a. Fully explicit parquet path — skip everything
+        if parquet_path is not None:
+            from .hpc import open_dataset_hpc
+
+            logger.info("Explicit parquet path: %s", parquet_path)
+            ds = open_dataset_hpc(parquet_path)
+
+        # 0b. Direct HPC access via item mapping — skip STAC entirely
+        elif base_path is not None:
             from .hpc import open_dataset_hpc, resolve_hpc_path
 
             parquet_path = resolve_hpc_path(item, base_path=base_path)
             logger.info("Direct HPC access: %s", parquet_path)
             ds = open_dataset_hpc(parquet_path)
+
         else:
             # 1. Resolve collection + item ID via STAC
             if dataset is not None:

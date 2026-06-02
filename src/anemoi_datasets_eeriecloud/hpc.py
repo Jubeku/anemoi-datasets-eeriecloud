@@ -16,16 +16,7 @@ logger = logging.getLogger(__name__)
 # Default HPC base path for EERIE kerchunk references on DKRZ Levante
 DEFAULT_HPC_BASE_PATH = "/work/bm1344/k202193/Kerchunk/IFS-FESOM_sr/hist-1950/v20240304"
 
-# Map STAC item descriptors to parquet sub-paths under the base path
-_ITEM_TO_PARQUET = {
-    "atmos.gr025.2D_6hourly_instant": "atmos/gr025/2D_6hourly_instant.parq",
-    "atmos.gr025.2D_6hourly_accumulated": "atmos/gr025/2D_6hourly_accumulated.parq",
-    "atmos.gr025.3D_6hourly": "atmos/gr025/3D_6hourly.parq",
-    "atmos.native.2D_6hourly_instant": "atmos/native/2D_6hourly_instant.parq",
-    "atmos.native.3D_6hourly": "atmos/native/3D_6hourly.parq",
-    "ocean.gr025.2D_daily_avg_1950-2014": "ocean/gr025/2D_daily_avg_1950-2014.parq",
-    "land.native.3D_daily_avg": "land/native/3D_daily_avg.parq",
-}
+
 
 
 def open_dataset_hpc(parquet_path):
@@ -95,13 +86,10 @@ def resolve_hpc_path(item, base_path=None):
     if base_path is None:
         base_path = DEFAULT_HPC_BASE_PATH
 
-    if item not in _ITEM_TO_PARQUET:
-        available = ", ".join(sorted(_ITEM_TO_PARQUET.keys()))
-        raise ValueError(
-            f"Unknown item '{item}' for HPC access. Known items: {available}"
-        )
-
-    return Path(base_path) / _ITEM_TO_PARQUET[item]
+    # Item descriptors use dots as separators (e.g. "atmos.native.2D_6hourly_instant")
+    # which map directly to a directory path + .parq filename.
+    relative = item.replace(".", "/") + ".parq"
+    return Path(base_path) / relative
 
 
 def parquet_path_from_stac(stac_item, asset="dkrz-disk"):
