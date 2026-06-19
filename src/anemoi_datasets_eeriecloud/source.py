@@ -62,11 +62,22 @@ class EerieCloudSource(LegacySource):
             HPC base path for direct parquet access (skips STAC entirely).
         parquet_path : str, optional
             Explicit path to a kerchunk .parq file. Skips STAC and item mapping entirely.
+
+        Other Parameters
+        ----------------
+        on_missing_time : {"error", "fill", "skip"}, optional
+            Forwarded to :func:`variables.select_time` to control behaviour
+            when requested timestamps are absent from the source. Defaults to
+            the value of ``ANEMOI_EERIECLOUD_ON_MISSING_TIME`` or ``"error"``.
         """
         from .presets import resolve_preset
         from .regrid import detect_source_grid, regrid
         from .stac import fetch_stac_item, open_dataset
         from .variables import select_levels, select_time, select_variables
+
+        # Track an identifier for the upstream source so that any missing-time
+        # warnings and the end-of-run summary can be grouped by it.
+        source_label = item
 
         # 0a. Fully explicit parquet path — skip everything
         if parquet_path is not None:
@@ -74,6 +85,7 @@ class EerieCloudSource(LegacySource):
 
             logger.info("Explicit parquet path: %s", parquet_path)
             ds = open_dataset_hpc(parquet_path)
+            source_label = f"parquet:{parquet_path}"
 
         # 0b. Direct HPC access via item mapping — skip STAC entirely
         elif base_path is not None:
@@ -82,6 +94,7 @@ class EerieCloudSource(LegacySource):
             parquet_path = resolve_hpc_path(item, base_path=base_path)
             logger.info("Direct HPC access: %s", parquet_path)
             ds = open_dataset_hpc(parquet_path)
+            source_label = f"hpc:{item}"
 
         else:
             # 1. Resolve collection + item ID via STAC
@@ -96,6 +109,7 @@ class EerieCloudSource(LegacySource):
                 )
 
             logger.info("Loading EERIE data: collection=%s, item=%s", collection_id, item)
+            source_label = f"{collection_id}/{item}"
 
             # 2. Fetch STAC metadata and open dataset
             stac_item = fetch_stac_item(collection_id, full_item_id)
@@ -119,7 +133,15 @@ class EerieCloudSource(LegacySource):
 
         date_list = list(dates)
         date_list_np = pd.DatetimeIndex(date_list)
-        ds = select_time(ds, date_list_np)
+
+        # Allow per-source override of missing-timestamp handling.
+        on_missing_time = kwargs.get("on_missing_time")
+        ds = select_time(
+            ds,
+            date_list_np,
+            missing=on_missing_time,
+            source_label=source_label,
+        )
 
         # 5. Regrid if requested
         if grid is not None:
