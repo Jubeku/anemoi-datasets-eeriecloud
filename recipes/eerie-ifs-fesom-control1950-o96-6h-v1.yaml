@@ -1,51 +1,5 @@
-# Short O96 test — single timestep, all source types
-# Tests: 2D instant + 3D + accumulated + ocean + constants, all joined
-
-# ssh ac6-100
-# unset ECCODES_DIR
-# export LD_LIBRARY_PATH="$VIRTUAL_ENV/lib/python3.11/site-packages/eccodeslib/lib64:$VIRTUAL_ENV/lib/python3.11/site-packages/eckitlib/lib64:$LD_LIBRARY_PATH"
-# anemoi-datasets create recipes/eerie-ifs-fesom-control1950-o96-6h-v1.yaml ec/weathergen/eerie/eerie-ifs-fesom-control1950-o96-1971-2050.zarr
-
-
-# SLURM — chunked build (10-year chunks, avoids time limits):
-# ./submit_chunked_build.sh recipes/eerie-ifs-fesom-control1950-o96-6h-v1.yaml /ec/weathergen/eerie/control1950 --time 12:00:00 --mem 128G
-# Then merge: python merge_datasets.py ec/weathergen/eerie/eerie-ifs-fesom-control1950-o96-1971-2050.zarr ec/weathergen/eerie/control1950/*chunk*.zarr
-#
-# SLURM — single job (may exceed time limits for full 80-year range):
-# ./submit_build_dataset.sh recipes/eerie-ifs-fesom-control1950-o96-6h-v1.yaml /ec/weathergen/eerie/eerie-ifs-fesom-control1950-o96-1971-2050.zarr --qos nf --time 48:00:00 --mem 128G
-
-# Interactive (max 7 days via ecinteractive, use screen on login node to survive SSH drops):
-# ssh hpc-login
-# screen -S eerie
-# ecinteractive -A ecwegen -t 168:00:00 -m 128 -c 16
-# cd ~/CODE/anemoi-datasets-eeriecloud && source .venv/bin/activate
-# unset ECCODES_DIR
-# export LD_LIBRARY_PATH="$VIRTUAL_ENV/lib/python3.11/site-packages/eccodeslib/lib64:$VIRTUAL_ENV/lib/python3.11/site-packages/eckitlib/lib64:$LD_LIBRARY_PATH"
-# anemoi-datasets create recipes/eerie-ifs-fesom-control1950-o96-6h-v1.yaml ec/weathergen/eerie/eerie-ifs-fesom-control1950-o96-1971-2050.zarr
-# (reconnect after SSH drop: ssh ac6-100 → screen -r eerie)
-
-# DKRZ Levante (https://docs.dkrz.de/doc/getting_started/index.html)
-# SSH login:
-# ssh -X <userid>@levante.dkrz.de
-#
-# SLURM note (Levante): both --account/-A and --partition/-p are mandatory.
-# Check allowed accounts: sacctmgr -s show user name=$USER
-#
-# SLURM — chunked build via wrapper script:
-# sbatch --partition=compute --account=bb1153 --time=12:00:00 --mem=128G \
-#   --wrap="./submit_chunked_build.sh recipes/eerie-ifs-fesom-control1950-o96-6h-v1.yaml /work/bb1153/eerie-anemoi/control1950 --time 12:00:00 --mem 128G"
-# Then merge: python merge_datasets.py /work/bb1153/eerie-anemoi/eerie-ifs-fesom-control1950-o96-1971-2050.zarr /work/bb1153/eerie-anemoi/control1950/*chunk*.zarr
-#
-# SLURM — single job via wrapper script:
-# sbatch --partition=compute --account=bb1153 --time=48:00:00 --mem=128G \
-#   --wrap="./submit_build_dataset.sh recipes/eerie-ifs-fesom-control1950-o96-6h-v1.yaml /work/bb1153/eerie-anemoi/eerie-ifs-fesom-control1950-o96-1971-2050.zarr --time 48:00:00 --mem 128G"
-#
-# Interactive (salloc on compute partition):
-# salloc --partition=compute --account=bb1153 --nodes=1 --ntasks-per-node=16 --time=12:00:00 --mem=128G
-# cd ~/CODE/anemoi-datasets-eeriecloud && source .venv/bin/activate
-# unset ECCODES_DIR
-# export LD_LIBRARY_PATH="$VIRTUAL_ENV/lib/python3.11/site-packages/eccodeslib/lib64:$VIRTUAL_ENV/lib/python3.11/site-packages/eckitlib/lib64:$LD_LIBRARY_PATH"
-# anemoi-datasets create recipes/eerie-ifs-fesom-control1950-o96-6h-v1.yaml /work/bb1153/eerie-anemoi/eerie-ifs-fesom-control1950-o96-1971-2050.zarr
+# EERIE 1950 control run on O96 grid, 6-hourly data, version 1
+# Tests: 2D instant + 3D + accumulated 
 
 name: eerie-ifs-fesom-control1950-o96-6h-v1
 
